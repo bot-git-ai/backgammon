@@ -714,6 +714,46 @@ fn the_board_contains_its_whole_quadrant_grid() {
     );
 }
 
+/// The stylesheet is CSS, not Rust: a `//` line comment is a parse error
+/// that eats everything up to the next rule — here it silently dropped the
+/// whole `:root` token block, the board rendered without its felt, and the
+/// page fell back to the light tokens in the dark. Style files carry their
+/// copyright in a `/* */` block like every other word in the file.
+#[test]
+fn the_stylesheet_is_css_not_rust() {
+    let css = style();
+    let first_line = css.lines().next().unwrap_or_default();
+    assert!(
+        !first_line.trim_start().starts_with("//"),
+        "style.css opens with a Rust-style comment; CSS has no `//` comments          and a parser eats every rule until the next one — put the copyright          in a /* */ block"
+    );
+    let mut inside_comment = false;
+    for line in css.lines() {
+        let trimmed = line.trim_start();
+        if !inside_comment && trimmed.starts_with("//") {
+            panic!("style.css carries a `//` comment line: {trimmed}");
+        }
+        // Track block comments only coarsely: this file has none nested, and
+        // a false positive is a visible red test, not a broken page.
+        if trimmed.starts_with("/*") && !trimmed.contains("*/") {
+            inside_comment = true;
+        } else if inside_comment && trimmed.contains("*/") {
+            inside_comment = false;
+        }
+    }
+    // And the tokens must be inside the base block the page actually reads:
+    // the felt is the board's own colour and must exist before any media
+    // query can override it.
+    let root_block = css
+        .split_once(":root {")
+        .and_then(|(_, rest)| rest.split_once('}').map(|(block, _)| block.to_owned()))
+        .expect("style.css declares a :root block");
+    assert!(
+        root_block.contains("--felt") && root_block.contains("--fg") && root_block.contains("--bg"),
+        "the base :root block must carry the palette tokens the page reads          before any media query"
+    );
+}
+
 /// The site is mounted under an arbitrary prefix, so every URL in it is
 /// relative. One build, any subdirectory, any file host.
 #[test]

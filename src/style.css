@@ -1,6 +1,7 @@
-// Copyright (c) 2026 Witalis Domitrz <witekdomitrz@gmail.com>
-// AGPL License
-/* One palette, in two schemes, and dark is the default rather than the
+/* Copyright (c) 2026 Witalis Domitrz <witekdomitrz@gmail.com>
+   AGPL License
+
+   One palette, in two schemes, and dark is the default rather than the
    override. That is the family convention and it is deliberate: `color-scheme`
    names the scheme the page is *drawn* in, so a reader who has chosen nothing
    gets the one the app was designed in, and a reader who has chosen gets
