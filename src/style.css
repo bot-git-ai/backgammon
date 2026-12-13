@@ -411,6 +411,17 @@ button:disabled {
   outline-offset: 2px;
 }
 
+/* Rust shows and hides controls with the `hidden` attribute, and the styles
+   in this file give several of them their own `display`. A UA stylesheet's
+   `[hidden] { display: none }` loses to any author display declaration, so
+   the attribute is restated here with the force to win. This is the exact
+   rule chess_clock's stylesheet carries for the same reason: a losing
+   `hidden` leaves Take and Drop visible on every visit with no double
+   standing, and New game and Reset match permanently on. */
+[hidden] {
+  display: none !important;
+}
+
 #decision {
   display: flex;
   gap: .4rem;

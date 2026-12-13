@@ -848,6 +848,62 @@ fn the_palette_tokens_are_intact_and_the_ids_agree() {
     }
 }
 
+/// `hidden` must beat every display declaration in the stylesheet.
+///
+/// Rust toggles the `hidden` attribute to show and hide controls (the
+/// take/drop decision, New game, Reset match), and several of those controls
+/// carry their own `display` — which a UA stylesheet's bare `[hidden]` rule
+/// loses to. The stylesheet therefore restates `[hidden]` with `!important`,
+/// and this test holds that rule in place: without it the decision row shows
+/// on every visit with no double standing.
+#[test]
+fn hidden_wins_over_the_stylesheet_own_display() {
+    let css = style();
+    assert!(
+        css.contains("[hidden] {"),
+        "the stylesheet must carry a [hidden] display guard"
+    );
+    // The rule, not the comment that explains it: the comment quotes the
+    // UA-default form, so the guard is the one `[hidden] {` that opens a line.
+    // The declaration sits on its own line, so the block is the lines after
+    // the opener up to the closing brace.
+    let mut guard: Option<String> = None;
+    let mut depth = 0;
+    for line in css.lines() {
+        if line.trim() == "[hidden] {" {
+            depth = 1;
+            guard = Some(String::new());
+            continue;
+        }
+        if depth > 0 {
+            if line.trim() == "}" {
+                break;
+            }
+            if let Some(inner) = guard.as_mut() {
+                inner.push_str(line.trim());
+                inner.push(' ');
+            }
+        }
+    }
+    let block = guard.expect("the [hidden] rule opens a line and closes");
+    assert!(
+        block.contains("display: none"),
+        "the [hidden] rule must declare display: none: {block}"
+    );
+    assert!(
+        block.contains("!important"),
+        "the [hidden] rule must carry !important, or a control's own display \
+         declaration beats the attribute and a hidden control stays visible"
+    );
+    // The one element Rust hides that the stylesheet gives a display of its
+    // own: the guard exists for it.
+    let page = shell();
+    assert!(
+        page.contains("id=\"decision\""),
+        "the shell must declare #decision for the guard to matter"
+    );
+}
+
 /// The site is mounted under an arbitrary prefix, so every URL in it is
 /// relative. One build, any subdirectory, any file host.
 #[test]
