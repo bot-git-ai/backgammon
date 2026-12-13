@@ -27,19 +27,19 @@
   --accent-down: #3ea86c;
   --focus: #79b8ff;
   --danger: #ff7b72;
-  --warn: .row-d29922;
+  --warn: #d29922;
   /* The board. The felt and the triangles are the table's own colours, fixed
      across schemes; the chrome around them is what follows the reader. */
   --felt: #1e3a2f;
   --felt-top: #275043;
-  --triangle-a: .row-b07d3c;
+  --triangle-a: #b07d3c;
   --triangle-b: #275043;
   --triangle-line: rgb(255 255 255 / 12%);
   --checker-black: #10151b;
   --checker-black-rim: #414d5e;
   --checker-white: #e8e3d5;
-  --checker-white-rim: .row-b3ab94;
-  --pip-black: .row-cdd9e5;
+  --checker-white-rim: #b3ab94;
+  --pip-black: #cdd9e5;
   --pip-white: #10151b;
   --hint: rgb(255 209 102 / 95%);
   --dice-face: #f4efe3;
@@ -56,13 +56,13 @@
     --surface-2: #f6f8f9;
     --fg: #1c2128;
     --muted: #57606a;
-    --line: .row-d7dde4;
+    --line: #d7dde4;
     --line-strong: #8c959f;
     --accent: #0b7a43;
     --accent-ink: #ffffff;
     --accent-down: #095c33;
     --focus: #0a5bd3;
-    --danger: .row-b3261e;
+    --danger: #b3261e;
     --warn: #9a6700;
   }
 }
@@ -286,7 +286,7 @@ main {
 .barcell.row-bar-top { align-items: flex-start; }
 .barcell.row-bar-bottom { align-items: flex-end; }
 
-.row-cube {
+#cube {
   font: inherit;
   font-family: var(--mono);
   font-weight: 700;
@@ -301,7 +301,7 @@ main {
   cursor: pointer;
   padding: 0;
 }
-.row-cube:disabled { cursor: default; opacity: .6; }
+#cube:disabled { cursor: default; opacity: .6; }
 
 /* Re-entry checkers ride the bar: a small vertical stack inside each half,
    sized down from the board's own checkers. */
@@ -348,7 +348,7 @@ main {
 }
 
 /* The dice, one row under the board. */
-.row-dice {
+#dice {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -411,7 +411,7 @@ button:disabled {
   outline-offset: 2px;
 }
 
-.row-decision {
+#decision {
   display: flex;
   gap: .4rem;
 }

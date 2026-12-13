@@ -754,6 +754,100 @@ fn the_stylesheet_is_css_not_rust() {
     );
 }
 
+/// The palette's custom properties must be well-formed, and every id the
+/// stylesheet styles must be an id the shell declares.
+///
+/// The corruption this catches was real: a mechanical rename that turned
+/// `#row-a` into `.row-a` also turned the `#b` of the hex colour `#b07d3c`
+/// into the same class prefix, so `--triangle-a` became `.row-b07d3c` — and
+/// with it three id selectors became class selectors that match nothing.
+/// Half the board's colours vanished, silently, in a stylesheet that still
+/// parsed. Colour-looking tokens are asserted colour-shaped, and the id
+/// selectors are cross-checked against the shell, so the failure mode is a
+/// red test naming the token, not a board missing its triangles.
+#[test]
+fn the_palette_tokens_are_intact_and_the_ids_agree() {
+    let css = style();
+
+    // Every custom property whose value is meant to be a colour must be one:
+    // a `#`-hex, an `rgb(`/`hsl(` function, or a bare keyword. A `.class`
+    // prefix inside a declaration block is never a value.
+    for line in css.lines() {
+        let Some((name, value)) = line.trim().split_once(':') else {
+            continue;
+        };
+        let name = name.trim();
+        if !name.starts_with("--") {
+            continue;
+        }
+        let value = value.trim().trim_end_matches(';').trim();
+        let looks_like_colour = name.contains("colour")
+            || name == "--felt"
+            || name == "--felt-top"
+            || [
+                "--bg",
+                "--surface",
+                "--surface-2",
+                "--fg",
+                "--muted",
+                "--line",
+                "--line-strong",
+                "--accent",
+                "--accent-ink",
+                "--accent-down",
+                "--focus",
+                "--danger",
+                "--warn",
+                "--triangle-a",
+                "--triangle-b",
+                "--triangle-line",
+                "--checker-black",
+                "--checker-black-rim",
+                "--checker-white",
+                "--checker-white-rim",
+                "--pip-black",
+                "--pip-white",
+                "--hint",
+                "--dice-face",
+                "--dice-spent",
+            ]
+            .contains(&name);
+        if !looks_like_colour || value.is_empty() {
+            continue;
+        }
+        let parseable = value.starts_with('#')
+            || value.starts_with("rgb(")
+            || value.starts_with("hsl(")
+            || value.chars().next().is_some_and(|c| c.is_alphabetic());
+        assert!(
+            parseable,
+            "{name} holds {value:?}, which is not a colour; a corrupted token              renders as nothing and the page loses the colour silently"
+        );
+    }
+
+    // Every id selector the stylesheet styles must be an id the shell has.
+    let page = shell();
+    for line in css.lines() {
+        let trimmed = line.trim();
+        let Some(selector) = trimmed.strip_prefix('#') else {
+            continue;
+        };
+        let Some(name) = selector
+            .split(|c: char| !c.is_alphanumeric() && c != '-')
+            .next()
+        else {
+            continue;
+        };
+        if name.is_empty() || matches!(name, "row" | "off") {
+            continue;
+        }
+        assert!(
+            page.contains(&format!("id=\"{name}\"")),
+            "style.css styles #{name} but the shell has no such id: the rule              matches nothing, which is how a working page loses a control's              appearance without a word changing"
+        );
+    }
+}
+
 /// The site is mounted under an arbitrary prefix, so every URL in it is
 /// relative. One build, any subdirectory, any file host.
 #[test]
