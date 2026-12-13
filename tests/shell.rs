@@ -656,6 +656,64 @@ fn visible_text(page: &str) -> String {
     }
 }
 
+/// The board is whole: every point, both bar stacks, both trays, and the
+/// grid cells balance. A stray `</div>` here once closed the board after its
+/// first quadrant, letting the other three render outside it — the page
+/// looked like a list of numbers and nobody could tell why without a
+/// screenshot. This is the test that catches it without one.
+#[test]
+fn the_board_contains_its_whole_quadrant_grid() {
+    let page = shell();
+    let start = page
+        .find("<div class=\"board\">")
+        .expect("the shell declares the board");
+    let end = page[start..]
+        .find("<!-- The dice")
+        .expect("the dice row follows the board");
+    let board = &page[start..start + end];
+
+    let open_tags = board.matches("<div").count();
+    let close_tags = board.matches("</div>").count();
+    assert_eq!(
+        open_tags, close_tags,
+        "the board's div tags do not balance ({open_tags} opened, {close_tags} \
+         closed): a stray closer ends the board early and the rest of it \
+         renders outside the grid"
+    );
+
+    for (what, want) in [
+        ("points", 24),
+        ("bar stacks", 2),
+        ("bar cells", 2),
+        ("trays", 2),
+    ] {
+        let got = match what {
+            "points" => (1..=24)
+                .filter(|index| board.contains(&format!("id=\"point-{index}\"")))
+                .count(),
+            "bar stacks" => board.matches("id=\"bar-stack-").count(),
+            "bar cells" => board.matches("class=\"barcell").count(),
+            _ => board.matches("<div class=\"tray\"").count(),
+        };
+        assert_eq!(
+            got, want,
+            "the board holds {got} of {what}, expected {want}"
+        );
+    }
+
+    // Both bar cells state their grid cell, so auto-placement order can
+    // never silently move them.
+    assert!(
+        board.contains("barcell row-bar-top") && board.contains("barcell row-bar-bottom"),
+        "the bar cells must carry their grid placement classes"
+    );
+    let css = style();
+    assert!(
+        css.contains(".barcell.row-bar-top") && css.contains(".barcell.row-bar-bottom"),
+        "the stylesheet must place both bar cells in the board's grid"
+    );
+}
+
 /// The site is mounted under an arbitrary prefix, so every URL in it is
 /// relative. One build, any subdirectory, any file host.
 #[test]
@@ -1029,7 +1087,6 @@ fn the_old_javascript_template_is_gone() {
         "a Makefile would bring back the build-free JS template's tooling"
     );
 }
-
 
 /// A workflow file, as committed.
 ///
