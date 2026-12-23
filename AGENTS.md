@@ -89,7 +89,10 @@ in the main worktree (see `release-a-pwa-repo-with-cobalt` notes) and check
   schemes; the chrome around them follows the reader's scheme.
 - `service-worker.js`: install/activate/fetch on an allowlist, cache prefix
   `backgammon-`, one `__VERSION__`, `skipWaiting` only on the page's ask.
-- `build.rs`: copies the shell, rasterizes the icon to 192/512 PNGs,
+- `build.rs`: copies the shell, rasterizes the icon to 192/512 PNGs, hashes
+  the two wasm artefacts already in `dist/` into the worker's cache version
+  (without them a Rust-only change ships under the same cache name and
+  browsers keep serving the old cached app),
   assembles the manifest (no `id`, relative `start_url`/`scope`), versions
   the worker's cache.
 - `assets/icon.svg`: the board-and-triangles glyph, `#444444` on
